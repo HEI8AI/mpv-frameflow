@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.2.0 — 2026-11-30
+
+- One-click Windows x64 installer: download, SHA-256 verify and install pinned mpv, uosc and FFmpeg.
+- Standalone FrameFlow launcher with isolated configuration, process-local FFmpeg PATH and per-user Open With registrations.
+- Start menu shortcut and uninstall registration; existing mpv and default apps stay unchanged.
+- Short Chinese README, separate detailed manual and reproducible installer source.
+
+Verified installation and launch with actual pinned dependencies, registry registration, and FFmpeg export. The installer is unsigned and requires internet for first installation. Windows 10 has not been independently tested.
+
 ## v0.1.0 — 2026-11-30
 
 First public preview of FrameFlow for mpv.

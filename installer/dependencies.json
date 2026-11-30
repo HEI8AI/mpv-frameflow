@@ -1,0 +1,5 @@
+[
+ {"name":"mpv-x86_64-20261107-git-9028187538.7z","url":"https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/20261107/mpv-x86_64-20261107-git-9028187538.7z","sha256":"4b7afb4bbe7572634eea4352b9fa3101d4f2b328d83bff09f7b9bac125bb2b3a","folder":"player"},
+ {"name":"ffmpeg-8.1.2-essentials_build.7z","url":"https://github.com/GyanD/codexffmpeg/releases/download/8.1.2/ffmpeg-8.1.2-essentials_build.7z","sha256":"e25b682664025d49034c981afb4bae36238a40f29a3cc1c713ad9a8b5b3528f6","folder":"ffmpeg"},
+ {"name":"uosc.zip","url":"https://github.com/tomasklaen/uosc/releases/download/5.13.0/uosc.zip","sha256":"4be9da3289285300fa374496c3f1bfd7bb20ac08e890d25bd5a06b28eebe4882","folder":"profile"}
+]

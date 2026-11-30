@@ -24,3 +24,4 @@ The modified source is included in full in this repository; the remaining unmodi
 - Windows PowerShell and Windows Forms 鈥?clip management and file merge dialogs.
 
 No third-party binary, font, video, playback history, credentials, or personal workspace data is distributed here.
+The v0.2.0 setup obtains pinned dependency archives directly from upstream at install time (see installer/dependencies.json). The release EXE embeds only the FrameFlow launcher, configuration and setup scripts. It does not embed upstream binaries or fonts.

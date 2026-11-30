@@ -5,3 +5,7 @@
 *.otf
 _backups/
 *sessions.json
+
+.build-cache/
+.build-installer/
+dist/
