@@ -1,0 +1,7 @@
+*.mp4
+*.log
+*.exe
+*.ttf
+*.otf
+_backups/
+*sessions.json
