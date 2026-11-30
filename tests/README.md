@@ -1,0 +1,14 @@
+# 测试
+
+关闭正在使用的 mpv；确保 ffmpeg/ffprobe 在 PATH。先安装配置，再从项目根目录运行。
+
+~~~powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\verify-gesture-events.ps1 -MpvPath "C:\path\to\mpv.exe"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\verify-export.ps1 -MpvPath "C:\path\to\mpv.exe"
+~~~
+
+便携版可追加 -ConfigDir 指定实际配置目录。若 mpv 已加入 PATH，则无需 -MpvPath。
+
+第一个测试使用模拟鼠标事件验证单击、持续拖动、边界跳转、暂停恢复和双击倍速复位，不需要生成视频。第二个在临时目录创建测试视频，调用实际 mpv 和 FFmpeg 编码合并与分段输出，校验时长及源文件完整性；在 finally 中清理测试 MP4。日志可用于诊断，分享前检查隐私。
+
+这些测试不替代实际鼠标、图形界面和各种媒体格式的人工测试。

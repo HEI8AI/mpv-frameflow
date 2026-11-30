@@ -1,3 +1,6 @@
+-- FrameFlow for mpv: modified uosc 5.13.0 source, 2026-11-19 to 2026-11-30.
+-- Original authors/contributors: https://github.com/tomasklaen/uosc
+-- GNU LGPL v2.1; see LICENSE and THIRD_PARTY_NOTICES.md.
 --[[ UI specific utilities that might or might not depend on its state or options ]]
 
 ---@alias Point {x: number; y: number}

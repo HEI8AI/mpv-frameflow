@@ -1,0 +1,15 @@
+# Changelog
+
+## v0.1.0 — 2026-11-30
+
+First public preview of FrameFlow for mpv.
+
+- Symmetric Q/E boundary editing, W split, non-overlapping ranges and undo/redo.
+- Explicit single/multiple range selection, selected-only or full-list export.
+- Relative hold-to-scrub, click-to-play/pause, boundary seeking, playback/edit state handling.
+- Speed mode and double-click reset, mute, frame stepping and folder navigation.
+- FFmpeg H.264/AAC export, clip ordering and multi-file merge dialogs.
+- Version-checked Windows installer, backup/restore manifest, Chinese user guide, upstream LGPL-2.1 license and attribution.
+- Automated gesture and real export tests; test media cleaned up after validation.
+
+Tested with mpv 0.42.0 and uosc 5.13.0 on Windows 11. Preview release: physical mouse and broader media/OS compatibility remain to be validated.

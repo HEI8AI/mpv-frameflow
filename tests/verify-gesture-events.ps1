@@ -1,3 +1,5 @@
+param([string]$ConfigDir=(Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'mpv'),[string]$MpvPath=(Get-Command mpv.exe -ErrorAction Stop).Source)
+$env:FRAMEFLOW_TEST_CONFIG=[IO.Path]::GetFullPath($ConfigDir)
 $ErrorActionPreference='Stop'
 $root=Join-Path ([IO.Path]::GetTempPath()) ('brocin-play-edit-events-'+[guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $root|Out-Null
@@ -5,7 +7,7 @@ try{
 $lua=@'
 local real_mp=require('mp')
 local msg=require('mp.msg')
-local path=(os.getenv('APPDATA') or ''):gsub(string.char(92),'/')..'/mpv/scripts/uosc/'
+local path=assert(os.getenv('FRAMEFLOW_TEST_CONFIG')):gsub(string.char(92),'/')..'/scripts/uosc/'
 local env=setmetatable({}, {__index=_G})
 local events,props,t={},{},0
 local failed=false
@@ -123,7 +125,7 @@ $driver=Join-Path $root 'driver.lua'
 [IO.File]::WriteAllText($driver,$lua,[Text.UTF8Encoding]::new($false))
 $log=Join-Path $root 'test.log'
 $psi=New-Object Diagnostics.ProcessStartInfo
-$psi.FileName=(Get-Command mpv.exe -ErrorAction Stop).Source
+$psi.FileName=$MpvPath
 $psi.UseShellExecute=$false;$psi.CreateNoWindow=$true
 $psi.Arguments='--no-config --idle=yes --vo=null --ao=null --script="'+$driver+'" --log-file="'+$log+'"'
 $p=[Diagnostics.Process]::Start($psi)
