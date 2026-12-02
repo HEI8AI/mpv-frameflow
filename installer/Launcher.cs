@@ -7,8 +7,8 @@ using System.Reflection;
 [assembly: AssemblyTitle("FrameFlow")]
 [assembly: AssemblyDescription("FrameFlow video player and clip editor")]
 [assembly: AssemblyProduct("FrameFlow")]
-[assembly: AssemblyVersion("0.2.0.0")]
-[assembly: AssemblyFileVersion("0.2.0.0")]
+[assembly: AssemblyVersion("0.2.1.0")]
+[assembly: AssemblyFileVersion("0.2.1.0")]
 class FrameFlow {
     static string Q(string value) {
         var b = new StringBuilder("\"");

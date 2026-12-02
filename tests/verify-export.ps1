@@ -1,4 +1,4 @@
-param([string]$ConfigDir=(Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'mpv'),[string]$MpvPath=(Get-Command mpv.exe -ErrorAction Stop).Source)
+﻿param([string]$ConfigDir=(Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'mpv'),[string]$MpvPath=(Get-Command mpv.exe -ErrorAction Stop).Source)
 $ErrorActionPreference='Stop'
 $root=Join-Path ([IO.Path]::GetTempPath()) ('brocin-play-edit-real-'+[guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $root|Out-Null
@@ -88,9 +88,9 @@ $l=[IO.File]::ReadAllLines($log)
 $l|Where-Object{$_ -match 'FIXED_RANGE_TEST|BROCIN_MULTI (EXPORT_SCOPE|VERIFIED|COMPLETE)|Lua error|Error loading script|error while running'}|ForEach-Object{Write-Output $_}
 if(($l -match '\[[ef]\]\[')){ $l | Where-Object{$_ -match '\[[ef]\]\['} | ForEach-Object{Write-Output $_};throw 'PLAYER_ERROR_LOG'}
 if($p.ExitCode -ne 0 -or ($l -match 'FIXED_RANGE_TEST .*pass=false')){throw ('PLAYER_EXIT='+$p.ExitCode)}
-$out=@(Get-ChildItem -LiteralPath $root -File -Filter '*_BROCIN_MULTI_*.mp4')
+$out=@(Get-ChildItem -LiteralPath $root -File -Filter "*.mp4"|Where-Object{$_.FullName -ne $src})
 if($out.Count -ne 6){throw ('OUTPUT_COUNT='+$out.Count)}
-$joined=@($out|Where-Object{$_.Name -like '*_JOIN.mp4'})
+$joined=@($out|Where-Object{$_.Name -eq '【合并】sample.mp4'})
 $d=[double]((& ffprobe.exe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 $joined[0].FullName|Select-Object -First 1))
 if([Math]::Abs($d-9) -gt 0.12){throw ('DURATION='+$d)}
 if((Get-FileHash $src).Hash -ne $hash){throw 'SOURCE_CHANGED'}

@@ -68,7 +68,7 @@ try {
  $ff=Join-Path $next 'ffmpeg\bin\ffmpeg.exe'
  if(-not (Test-Path -LiteralPath $ff) -or -not (Test-Path -LiteralPath (Join-Path $next 'ffmpeg\bin\ffprobe.exe'))){throw 'FFmpeg 文件不完整。'}
  if(-not ((& $ff -hide_banner -encoders 2>$null) -match '\blibx264\b')){throw 'FFmpeg 缺少编码器。'}
- [IO.File]::WriteAllText((Join-Path $next '.frameflow-install'),'0.2.0',[Text.UTF8Encoding]::new($false))
+ [IO.File]::WriteAllText((Join-Path $next '.frameflow-install'),'0.2.1',[Text.UTF8Encoding]::new($false))
  if(Test-Path -LiteralPath $root){$backup=$root+'.previous-'+[guid]::NewGuid().ToString('N');Move-Item -LiteralPath $root -Destination $backup}
  Move-Item -LiteralPath $next -Destination $root
  $installed=$true
@@ -95,7 +95,7 @@ try {
  }
  $un='Software\Microsoft\Windows\CurrentVersion\Uninstall\FrameFlow'
  Set-Value $un 'DisplayName' 'FrameFlow'
- Set-Value $un 'DisplayVersion' '0.2.0'
+ Set-Value $un 'DisplayVersion' '0.2.1'
  Set-Value $un 'Publisher' 'FrameFlow'
  Set-Value $un 'InstallLocation' $root
  Set-Value $un 'DisplayIcon' ($exe+',0')

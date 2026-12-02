@@ -12,3 +12,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\verify-export.ps1 -M
 第一个测试使用模拟鼠标事件验证单击、持续拖动、边界跳转、暂停恢复和双击倍速复位，不需要生成视频。第二个在临时目录创建测试视频，调用实际 mpv 和 FFmpeg 编码合并与分段输出，校验时长及源文件完整性；在 finally 中清理测试 MP4。日志可用于诊断，分享前检查隐私。
 
 这些测试不替代实际鼠标、图形界面和各种媒体格式的人工测试。
+另可运行 tests/verify-export-names.ps1，验证 8 种真实导出文件名、前缀优先级、重名保护及原视频完整性。

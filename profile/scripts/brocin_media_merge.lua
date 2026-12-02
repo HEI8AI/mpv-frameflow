@@ -1,3 +1,4 @@
+local export_names = dofile(require('mp').command_native({'expand-path','~~/brocin_export_names.lua'}))
 -- BROCIN multi-source video merge for mpv (user-click initiated).
 -- Inputs remain intact. Selection/reordering is handled by a Windows Forms dialog.
 local mp = require('mp')
@@ -53,13 +54,7 @@ local function cmd_async(args, cb)
     }, cb)
 end
 local function get_output_name(first, count)
-    local dir = utils.split_path(first)
-    local stem = 'BROCIN_MERGE_' .. os.date('%Y%m%d_%H%M%S') .. '_' .. tostring(count)
-    for i=1,1000 do
-        local output = dir .. stem .. (i == 1 and '' or '_' .. tostring(i)) .. '.mp4'
-        if not utils.file_info(output) then return output end
-    end
-    return nil
+    return export_names.unique(first,export_names.label('join',count,1,1,false,true))
 end
 local function probe_one(path, cb)
     local args={

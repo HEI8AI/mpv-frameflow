@@ -1,3 +1,4 @@
+local export_names = dofile(require('mp').command_native({'expand-path','~~/brocin_export_names.lua'}))
 -- BROCIN direct precision clipping controls for mpv/uosc.
 -- No original media files are modified.
 local mp = require('mp')
@@ -133,18 +134,9 @@ local function atempo(speed)
 end
 
 local function unique_output(path, start_ms, end_ms, speed, muted)
-    local dir, filename = utils.split_path(path)
-    local stem = filename:gsub('%.[^.]*$', '')
-    local speed_token = string.format('%.2f', speed):gsub('%.', 'p')
-    local root = string.format('%s_BROCIN_%d-%d_%sx%s', stem, start_ms, end_ms, speed_token,
-        muted and '_MUTE' or '')
-    local first = dir .. root .. '.mp4'
-    if not utils.file_info(first) then return first end
-    for i=2,9999 do
-        local option = dir .. root .. '_' .. tostring(i) .. '.mp4'
-        if not utils.file_info(option) then return option end
-    end
-    return nil
+    local duration=mp.get_property_number('duration',0)
+    local cut=start_ms>1 or end_ms<duration*1000-70
+    return export_names.unique(path,export_names.label('separate',1,1,speed,muted,cut))
 end
 
 local function reveal()

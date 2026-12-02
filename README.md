@@ -6,7 +6,7 @@
 
 ## 怎么装
 
-**[直接下载 FrameFlow 安装包（Windows 64 位）](https://github.com/HEI8AI/mpv-frameflow/releases/download/v0.2.0/FrameFlow-Setup-x64.exe)**
+**[直接下载 FrameFlow 安装包（Windows 64 位）](https://github.com/HEI8AI/mpv-frameflow/releases/latest/download/FrameFlow-Setup-x64.exe)**
 
 1. 下载 EXE，双击，点「一键安装」。
 2. 装好后，右键视频 → 打开方式 → FrameFlow。
@@ -18,7 +18,7 @@ mpv、uosc、FFmpeg 都会自动装好，不用自己配置。第一次安装需
 
     %LOCALAPPDATA%\Programs\FrameFlow\FrameFlow.exe
 
-安装包暂未签名。可在 [发行页](https://github.com/HEI8AI/mpv-frameflow/releases/tag/v0.2.0) 下载 SHA-256 校验文件；请仅从本项目发行页下载，不需要关闭系统安全保护。
+安装包暂未签名。可在 [发行页](https://github.com/HEI8AI/mpv-frameflow/releases/latest) 下载 SHA-256 校验文件；请仅从本项目发行页下载，不需要关闭系统安全保护。
 
 ## 怎么用
 
@@ -54,6 +54,18 @@ mpv、uosc、FFmpeg 都会自动装好，不用自己配置。第一次安装需
 **没选片段就导出全部，选了就只导出选中的。** 没剪过的视频按 1 或 2 就是整片导出。导出生成新的 MP4，不覆盖原文件。
 
 还有小键盘操作、多文件合并、片段排序等功能，见 [详细说明](docs/manual.md)。
+
+### 导出文件名
+
+导出的文件在原视频目录里，名字前面只加一个标签，方便直接找素材：
+
+- 多段分开导出：【分段1】素材.mp4、【分段2】素材.mp4
+- 合并导出：【合并】素材.mp4
+- 整片或单段静音：【已静音】素材.mp4
+- 只变速：【1.5倍速】素材.mp4
+- 普通裁剪：【已裁剪】素材.mp4
+
+分段、合并优先，其他情况下静音优先于倍速。不叠加标签，不加时间戳；重名自动加 (2)、(3)，不覆盖原文件。
 
 ## 用了什么
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.2.1 — 2026-12-02
+
+- Simplified export filenames: one prefix only, no timestamp or random suffix.
+- Merge / segment labels take precedence; mute takes precedence over speed, then trim / full export.
+- Existing generated labels are replaced on re-export. Duplicate filenames receive a numeric suffix; source videos are never overwritten.
+- Added filename regression tests and updated the Windows installer.
+
+
 ## v0.2.0 — 2026-11-30
 
 - One-click Windows x64 installer: download, SHA-256 verify and install pinned mpv, uosc and FFmpeg.

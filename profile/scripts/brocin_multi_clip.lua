@@ -1,3 +1,4 @@
+local export_names = dofile(require('mp').command_native({'expand-path','~~/brocin_export_names.lua'}))
 -- BROCIN single-source multi-range clipping; original files are never modified.
 local mp=require('mp')
 local u=require('mp.utils')
@@ -295,10 +296,7 @@ local function total(list,speed)
  local t=0;for _,r in ipairs(list) do t=t+(r.end_at-r.start_at)/speed end;return t
 end
 local function export_list(src,list,mode,speed,muted)
- local dir,name=u.split_path(src)
- local stem=name:gsub('%.[^.]*$','')
- local token=os.date('%Y%m%d_%H%M%S')..'_'..math.random(100000,999999)
- local prefix=dir..stem..'_BROCIN_MULTI_'..token
+ local reserved={}
  local function fail(s) busy=false;sync();notice(s,7) end
  local function on_probe(ok,res,err)
   if not ok or not res or res.status~=0 then fail('无法探测源视频：'..tostring(err or res and res.stderr));return end
@@ -319,12 +317,19 @@ local function export_list(src,list,mode,speed,muted)
    r.end_at=math.min(d,r.end_at)
   end
   audio=audio and not muted
-  local jobs={}
-  if mode=='separate' then
-   for i,r in ipairs(list) do
-    jobs[#jobs+1]={list={r},out=prefix..string.format('_%02d_%d-%d',i,math.floor(r.start_at*1000+0.5),math.floor(r.end_at*1000+0.5))..'.mp4'}
+   local jobs={}
+   if mode=='separate' then
+    for i,r in ipairs(list) do
+     local cut=r.start_at>0.001 or r.end_at<d-0.07
+     local out=export_names.unique(src,export_names.label(mode,#list,i,speed,muted,cut),reserved)
+     if not out then fail('无法生成唯一文件名');return end
+     jobs[#jobs+1]={list={r},out=out}
+    end
+   else
+    local out=export_names.unique(src,export_names.label(mode,#list,1,speed,muted,true),reserved)
+    if not out then fail('无法生成唯一文件名');return end
+    jobs[1]={list=list,out=out}
    end
-  else jobs[1]={list=list,out=prefix..'_JOIN.mp4'} end
   local completed=0
   local function run(i)
    if i>#jobs then
