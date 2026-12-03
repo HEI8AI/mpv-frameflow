@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Rounded export HUD with a capsule progress track, compact adaptive layout, distinct encoding/success/error states, and verified libass rendering.
+
 - Real FFmpeg export HUD with weighted progress, elapsed time, ETA and verification state.
 - Safe close confirmation: defer exit until successful export; failed exports remain open.
 - Faster x264 preset at CRF 18 and bounded input decoding for multi-range clips.

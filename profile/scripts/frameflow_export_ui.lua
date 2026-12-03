@@ -11,29 +11,88 @@ local function seconds(s)
  s=math.max(0,math.floor((s or 0)+.5))
  return string.format('%02d:%02d',math.floor(s/60),s%60)
 end
-local function rect(x,y,w,h,color,alpha)
- return string.format('{\\an7\\pos(%d,%d)\\bord0\\shad0\\1c&H%s&\\1a&H%s&\\p1}m 0 0 l %d 0 %d %d 0 %d{\\p0}',x,y,color,alpha or '00',w,w,h,h)
+-- Compact rounded HUD, rendered with libass vectors. Colors are ASS BGR.
+local function rounded(x,y,w,h,r,color,alpha)
+ if w<=0 or h<=0 then return '' end
+ r=math.min(r,w/2,h/2)
+ local k=r*.55228475
+ local f=string.format
+ local path=table.concat({
+  f('m %.2f 0 l %.2f 0',r,w-r),
+  f('b %.2f 0 %.2f %.2f %.2f %.2f',w-r+k,w,r-k,w,r),
+  f('l %.2f %.2f',w,h-r),
+  f('b %.2f %.2f %.2f %.2f %.2f %.2f',w,h-r+k,w-r+k,h,w-r,h),
+  f('l %.2f %.2f',r,h),
+  f('b %.2f %.2f 0 %.2f 0 %.2f',r-k,h,h-r+k,h-r),
+  f('l 0 %.2f',r),
+  f('b 0 %.2f %.2f 0 %.2f 0',r-k,r-k,r)
+ },' ')
+ return f('{\\an7\\pos(%.2f,%.2f)\\bord0\\shad0\\1c&H%s&\\1a&H%s&\\p1}%s{\\p0}',x,y,color,alpha or '00',path)
 end
-local function text(x,y,size,color,value,align)
- return string.format('{\\an%d\\pos(%d,%d)\\fnMicrosoft YaHei\\fs%d\\bord0\\shad0\\1c&H%s&}%s',align or 7,x,y,size,color,value)
+local function text(x,y,size,color,value,align,bold)
+ return string.format('{\\an%d\\pos(%.2f,%.2f)\\fnMicrosoft YaHei\\fs%d\\b%d\\bord0\\shad0\\1c&H%s&}%s',align or 7,x,y,size,bold and 1 or 0,color,value)
+end
+local function icon(x,y,kind,color)
+ local path
+ if kind=='done' then
+  path='m 2 7 l 5 10 12 3 14 5 5 14 0 9'
+ elseif kind=='error' then
+  path='m 5 1 l 9 1 9 9 5 9 m 5 11 l 9 11 9 14 5 14'
+ else
+  path='m 5 1 l 9 1 9 7 12 4 15 7 7 15 0 7 3 4 5 7'
+ end
+ return string.format('{\\an7\\pos(%.2f,%.2f)\\bord0\\shad0\\1c&H%s&\\p1}%s{\\p0}',x,y,color,path)
 end
 local function render()
  local w,h=mp.get_osd_size()
  if not w or not h or w<=0 or h<=0 then return end
  local s=current
- if not s.active and (not s.finished or mp.get_time()-s.finished>3.2) then overlay:remove();return end
- local scale=math.max(.72,math.min(1.25,math.min(w/1000,h/600)))
+ if not s.active and (not s.finished or mp.get_time()-s.finished>(s.stage=='error' and 5 or 3.2)) then overlay:remove();return end
+ -- Bound HUD to the window in portrait, landscape, and very small windows.
+ local preferred=math.min(1.18,math.max(.86,math.min(w/950,h/540)))
+ local scale=math.max(.01,math.min(preferred,w/372,h/170))
  local rw=math.floor(w/scale+.5);local rh=math.floor(h/scale+.5)
- local cw=math.min(340,rw-36);local x=rw-cw-18;local y=math.max(16,math.min(50,rh*.08))
- y=math.floor(y)
+ local cw,ch=332,110
+ local x=rw-cw-18;local y=math.floor(math.max(12,math.min(54,rh*.075,rh-ch-14)))
  local p=math.max(0,math.min(1,tonumber(s.progress) or 0))
- local title=s.stage=='done' and '导出完成' or s.stage=='error' and '导出失败' or (s.title or '正在导出')
- local stage=s.stage=='prepare' and '正在读取视频信息' or s.stage=='verify' and '正在校验输出文件' or s.stage=='done' and '文件已保存至源视频目录' or s.stage=='error' and '请查看播放器日志' or string.format('正在处理 %d / %d',s.index or 1,s.count or 1)
- local detail=exit_after and '完成后自动退出' or (s.eta and s.eta>=0 and s.active and ('预计剩余 '..seconds(s.eta)) or (s.active and '计算剩余时间…' or ''))
- local lines={rect(x,y,cw,99,'201B18','12'),rect(x,y,cw,3,s.stage=='error' and '6565E8' or 'D1B65A'),text(x+15,y+12,19,'FFFFFF',title),text(x+cw-15,y+12,19,'D1B65A',string.format('%d%%',math.floor(p*100)),9),text(x+15,y+40,13,'CBCBCB',stage),rect(x+15,y+63,cw-30,7,'5A5650')}
- if p>0 then lines[#lines+1]=rect(x+15,y+63,math.max(1,math.floor((cw-30)*p)),7,s.stage=='error' and '6565E8' or 'D1B65A') end
- lines[#lines+1]=text(x+15,y+77,12,'B6B6B6','已用时 '..seconds(s.active and (mp.get_time()-(s.start or mp.get_time())) or s.elapsed))
- lines[#lines+1]=text(x+cw-15,y+77,12,'B6B6B6',detail,9)
+ local finished=s.stage=='done'
+ local failed=s.stage=='error'
+ local accent=failed and '8585F4' or finished and '9DD785' or 'F5BA70'
+ local badge_bg=failed and '3E283F' or finished and '344330' or '493924'
+ local title=finished and '导出完成' or failed and '导出失败' or (s.title or '正在导出')
+ local stage
+ if s.stage=='prepare' then stage='正在读取视频信息'
+ elseif s.stage=='verify' then stage='正在校验文件'
+ elseif finished then stage='已保存至源视频目录'
+ elseif failed then stage='请查看播放器日志'
+ elseif (s.count or 0)>1 then stage=string.format('片段 %d / %d',s.index or 1,s.count)
+ else stage='正在编码' end
+ local detail
+ if exit_after then detail='完成后自动退出'
+ elseif s.active and s.stage=='verify' then detail='最后检查…'
+ elseif s.active and s.eta and s.eta>=0 then detail='剩余约 '..seconds(s.eta)
+ elseif s.active then detail='预计剩余时间计算中'
+ elseif finished then detail='全部完成'
+ else detail='未完成' end
+ local pct=failed and '未完成' or string.format('%d%%',math.floor(p*100))
+ local elapsed=seconds(s.active and (mp.get_time()-(s.start or mp.get_time())) or s.elapsed)
+ local lines={
+  rounded(x+1,y+3,cw,ch,14,'000000','C0'),
+  rounded(x,y,cw,ch,14,'575351','55'),
+  rounded(x+1,y+1,cw-2,ch-2,13,'242220','08'),
+  rounded(x+14,y+13,30,30,9,badge_bg),
+  icon(x+22,y+20,finished and 'done' or failed and 'error' or 'export',accent),
+  text(x+54,y+12,17,'F8F7F7',title,7,true),
+  text(x+54,y+33,12,'B7B3B0',stage),
+  text(x+cw-14,y+14,failed and 15 or 25,accent,pct,9,true),
+  rounded(x+15,y+63,cw-30,8,4,'514B46'),
+ }
+ -- Actual measured progress only; no speculative/fake advance.
+ if p>0 then
+  lines[#lines+1]=rounded(x+15,y+63,(cw-30)*p,8,4,accent)
+ end
+ lines[#lines+1]=text(x+15,y+82,12,'BDB8B3','已用时 '..elapsed)
+ lines[#lines+1]=text(x+cw-15,y+82,12,exit_after and accent or 'BDB8B3',detail,9)
  overlay.res_x=rw;overlay.res_y=rh;overlay.z=1000;overlay.data=table.concat(lines,'\n');overlay:update()
 end
 local function maybe_exit()
