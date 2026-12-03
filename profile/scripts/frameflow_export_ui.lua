@@ -49,10 +49,13 @@ local function render()
  local s=current
  if not s.active and (not s.finished or mp.get_time()-s.finished>(s.stage=='error' and 5 or 3.2)) then overlay:remove();return end
  -- Bound HUD to the window in portrait, landscape, and very small windows.
- local preferred=math.min(1.40,math.max(1.0,math.min(w/950,h/540)))
- local scale=math.max(.01,math.min(preferred,w/420,h/190))
+ -- Large readable type: reserve more space instead of shrinking text on normal windows.
+ local preferred=math.max(1,math.min(2.4,math.min(w/950,h/540)))
+ local scale=math.max(.01,math.min(preferred,w/372,h/244))
  local rw=math.floor(w/scale+.5);local rh=math.floor(h/scale+.5)
- local cw,ch=380,138
+ local cw=math.min(500,rw-36)
+ local narrow=cw<465
+ local ch=narrow and 202 or 166
  local x=rw-cw-18;local y=math.floor(math.max(12,math.min(54,rh*.075,rh-ch-14)))
  local p=math.max(0,math.min(1,tonumber(s.progress) or 0))
  local finished=s.stage=='done'
@@ -77,22 +80,26 @@ local function render()
  local pct=failed and '未完成' or string.format('%d%%',math.floor(p*100))
  local elapsed=seconds(s.active and (mp.get_time()-(s.start or mp.get_time())) or s.elapsed)
  local lines={
-  rounded(x+1,y+3,cw,ch,14,'000000','C0'),
-  rounded(x,y,cw,ch,14,'575351','55'),
-  rounded(x+1,y+1,cw-2,ch-2,13,'242220','08'),
-  rounded(x+15,y+16,36,36,10,badge_bg),
-  icon(x+25,y+26,finished and 'done' or failed and 'error' or 'export',accent),
-  text(x+62,y+12,23,'F8F7F7',title,7,true),
-  text(x+62,y+41,17,'DEDBD8',stage),
-  text(x+cw-16,y+12,failed and 22 or 34,accent,pct,9,true),
-  rounded(x+16,y+77,cw-32,10,5,'514B46'),
+  rounded(x+1,y+3,cw,ch,16,'000000','C0'),
+  rounded(x,y,cw,ch,16,'575351','40'),
+  rounded(x+1,y+1,cw-2,ch-2,15,'242220','03'),
+  rounded(x+16,y+17,42,42,11,badge_bg),
+  icon(x+30,y+31,finished and 'done' or failed and 'error' or 'export',accent),
+  text(x+70,y+13,34,'FFFFFF',title,7,true),
+  text(x+cw-18,y+10,failed and 28 or 48,accent,pct,9,true),
+  text(x+18,y+66,27,'F0EEEC',stage),
+  rounded(x+18,y+104,cw-36,12,6,'514B46'),
  }
  -- Actual measured progress only; no speculative/fake advance.
  if p>0 then
-  lines[#lines+1]=rounded(x+16,y+77,(cw-32)*p,10,5,accent)
+  lines[#lines+1]=rounded(x+18,y+104,(cw-36)*p,12,6,accent)
  end
- lines[#lines+1]=text(x+16,y+103,17,'E4E1DE','已用时 '..elapsed)
- lines[#lines+1]=text(x+cw-16,y+103,17,exit_after and accent or 'E4E1DE',detail,9)
+ lines[#lines+1]=text(x+18,y+129,27,'F0EEEC','已用时 '..elapsed)
+ if narrow then
+  lines[#lines+1]=text(x+18,y+166,27,exit_after and accent or 'F0EEEC',detail)
+ else
+  lines[#lines+1]=text(x+cw-18,y+129,27,exit_after and accent or 'F0EEEC',detail,9)
+ end
  overlay.res_x=rw;overlay.res_y=rh;overlay.z=1000;overlay.data=table.concat(lines,'\n');overlay:update()
 end
 local function maybe_exit()
