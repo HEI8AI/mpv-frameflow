@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Replace custom shortcut OSD messages with a readable, auto-dismissing notice card. Adaptive placement prevents overlap with export HUD; duplicate progress messages are suppressed.
+
 - Rounded export HUD with a capsule progress track, compact adaptive layout, distinct encoding/success/error states, and verified libass rendering.
 
 - Real FFmpeg export HUD with weighted progress, elapsed time, ETA and verification state.

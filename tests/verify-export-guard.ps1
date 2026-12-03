@@ -24,6 +24,7 @@ env.mp={
  get_property_native=function()return current end,
  create_osd_overlay=function()return overlay end,
  command=function(cmd)commands[#commands+1]=cmd end,
+ commandv=function()end,
  command_native=function()return 'confirm.ps1' end,
  command_native_async=function(_,cb)dialogs=dialogs+1;callback=cb;return dialogs end,
  osd_message=function()end,

@@ -19,3 +19,5 @@ tests/verify-eof-replay.ps1：验证自然播放结束、单击重播、快速�
 tests/verify-export-guard.ps1：模拟进度 HUD、退出确认、等待成功后退出、失败留在播放器和重复确认保护。
 
 tests/verify-export-hud.ps1：检查横屏、竖屏、小窗口和准备、编码、校验、成功、失败状态，使用 FFmpeg/libass 渲染验证圆角进度界面。
+
+tests/verify-notice-ui.ps1：验证大字操作提示、横竖屏布局、导出卡片避让、重复提示过滤、自动消失，以及 libass 渲染。

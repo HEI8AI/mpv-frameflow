@@ -1,3 +1,6 @@
+local function frameflow_notice(message,seconds)
+ require('mp').commandv('script-message-to','frameflow_notice_ui','show',tostring(message),tostring(seconds or 2.5))
+end
 local progress=dofile(require('mp').command_native({'expand-path','~~/frameflow_export_progress.lua'}))
 local export_names = dofile(require('mp').command_native({'expand-path','~~/brocin_export_names.lua'}))
 -- BROCIN multi-source video merge for mpv (user-click initiated).
@@ -19,7 +22,7 @@ end
 local cfg_dir = mp.command_native({'expand-path', '~~/'})
 
 local function inform(text, seconds)
-    mp.osd_message(text, seconds or 4)
+    frameflow_notice(text, seconds or 4)
     msg.info('BROCIN_MERGE ' .. text)
 end
 local function update_ui()

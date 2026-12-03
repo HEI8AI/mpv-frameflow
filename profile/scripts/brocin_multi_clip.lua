@@ -1,3 +1,6 @@
+local function frameflow_notice(message,seconds)
+ require('mp').commandv('script-message-to','frameflow_notice_ui','show',tostring(message),tostring(seconds or 2.5))
+end
 local progress=dofile(require('mp').command_native({'expand-path','~~/frameflow_export_progress.lua'}))
 local export_names = dofile(require('mp').command_native({'expand-path','~~/brocin_export_names.lua'}))
 -- BROCIN single-source multi-range clipping; original files are never modified.
@@ -14,7 +17,7 @@ local last_position=nil
 local seek_pending=false
 local picker=mp.command_native({'expand-path','~~/brocin-tools/brocin_multi_clip_picker.ps1'})
 local root=mp.command_native({'expand-path','~~/'})
-local function notice(s,t) mp.osd_message(s,t or 3);msg.info('BROCIN_MULTI '..s) end
+local function notice(s,t) frameflow_notice(s,t or 3);msg.info('BROCIN_MULTI '..s) end
 local function path()
  local p=mp.get_property('path')
  if not p or p:match('^%a[%w+.-]*://') then return nil end
@@ -121,7 +124,7 @@ local function select_at(t,quiet)
  local hit=at(t)
  if selected==hit then return end
  selected=hit;sync()
- if hit and not quiet then notice('片段 '..hit..' | W 切分 | Q/E 修边 | Backspace 删除',3) end
+ if hit and not quiet then notice('片段 '..hit..' | Q/E 修边 · W 切分 · Backspace 删除',3) end
 end
 local function click_at(t,ctrl)
  if locked() then return end
@@ -181,7 +184,7 @@ local function edit_existing(i,which,p,d,provisional)
  r.start_at=na;r.end_at=nb;selected=i
  if provisional and which=='out' then finalize_tail() end
  if which=='in' then resume() else mp.set_property_bool('pause',true) end
- sync();notice(string.format('已调整片段 %.3f–%.3f 秒',na,nb),3)
+ sync();notice(string.format('已调整片段 | %.3f – %.3f 秒',na,nb),3)
 end
 local function split_here()
  if locked() then return end
@@ -208,7 +211,7 @@ local function split_here()
   notice('当前播放头处于空白区，无法切分');return
  end
  finalize_tail();mp.set_property_bool('pause',true)
- sync();notice(string.format('W 已在 %.3f 秒切分 | 共 %d 段',p,#ranges),3)
+ sync();notice(string.format('已切分 · 共 %d 段 | 位置 %.3f 秒',#ranges,p),3)
 end
 local function mark(which)
  if locked() then return end
@@ -238,7 +241,7 @@ local function mark(which)
  local r={start_at=a,end_at=b}
  selected=insert_default(r)
  if which=='in' then resume() else mp.set_property_bool('pause',true) end
- sync();notice(string.format('已创建 %.3f–%.3f 秒 | Q/E 修边，W 切分',a,b),4)
+ sync();notice(string.format('已创建片段 | %.3f – %.3f 秒',a,b),4)
 end
 local function async(args,cb)
  return mp.command_native_async({name='subprocess',playback_only=false,args=args,capture_stdout=true,capture_stderr=true},cb)

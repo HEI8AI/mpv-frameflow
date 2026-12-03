@@ -1,3 +1,6 @@
+local function frameflow_notice(message,seconds)
+ require('mp').commandv('script-message-to','frameflow_notice_ui','show',tostring(message),tostring(seconds or 2.5))
+end
 -- BROCIN numpad folder navigation.
 -- Honors an explicit mpv playlist; otherwise browses adjacent media files in the current folder.
 -- Does not preload files or scan folders in the background.
@@ -40,7 +43,7 @@ end
 local function find_folder_peer(direction)
     local path = mp.get_property('path')
     if not path or path == '' or path:match('^%a[%w+.-]*://') then
-        mp.osd_message('请先打开本地媒体', 2)
+        frameflow_notice('请先打开本地媒体', 2)
         return
     end
 
@@ -51,7 +54,7 @@ local function find_folder_peer(direction)
 
     local candidates, names = {}, utils.readdir(dir, 'files')
     if not names then
-        mp.osd_message('无法读取当前媒体文件夹', 3)
+        frameflow_notice('无法读取当前媒体文件夹', 3)
         return
     end
 
@@ -73,12 +76,12 @@ local function find_folder_peer(direction)
         end
     end
     if not current then
-        mp.osd_message('当前媒体未在文件夹候选中', 3)
+        frameflow_notice('当前媒体未在文件夹候选中', 3)
         return
     end
     local index = current + direction
     if index < 1 or index > #candidates then
-        mp.osd_message(direction < 0 and '已经是文件夹第一条媒体' or '已经是文件夹最后一条媒体', 2)
+        frameflow_notice(direction < 0 and '已经是文件夹第一条媒体' or '已经是文件夹最后一条媒体', 2)
         return
     end
     local next_name = candidates[index]

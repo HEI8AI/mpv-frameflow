@@ -1,3 +1,6 @@
+local function frameflow_notice(message,seconds)
+ require('mp').commandv('script-message-to','frameflow_notice_ui','show',tostring(message),tostring(seconds or 2.5))
+end
 -- BROCIN speed button: click cycles preview/export speed.
 -- mpv's native "speed" property is also used by BROCIN precision MP4 export.
 local mp = require('mp')
@@ -37,7 +40,7 @@ local function cycle()
     local next_value = rates[(closest % #rates)+1]
     mp.set_property_number('speed', next_value)
     local shown=fmt(next_value)..'×'
-    mp.osd_message('播放 / 裁剪导出倍速：'..shown,2.2)
+    frameflow_notice('播放及导出倍速  '..shown,2.2)
     msg.info('BROCIN_SPEED_SET='..shown)
     draw()
 end

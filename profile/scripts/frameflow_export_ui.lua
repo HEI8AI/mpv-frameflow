@@ -1,3 +1,6 @@
+local function frameflow_notice(message,seconds)
+ require('mp').commandv('script-message-to','frameflow_notice_ui','show',tostring(message),tostring(seconds or 2.5))
+end
 -- FrameFlow export HUD and safe close handling; no forced termination of encoders.
 local mp=require('mp')
 local msg=require('mp.msg')
@@ -106,7 +109,7 @@ local function maybe_exit()
  if exit_after and not current.active then
   exit_after=false
   if current.stage=='done' then mp.command(exit_command)
-  else mp.osd_message('导出未成功，已取消自动退出',4) end
+  else frameflow_notice('导出未成功，已取消自动退出',4) end
  end
 end
 local function request_close(mode)
@@ -114,7 +117,7 @@ local function request_close(mode)
  if type(s)=='table' then current=s end
  if not current.active then mp.command(mode=='watch' and 'quit-watch-later' or 'quit');return end
  if confirm_open then return end
- if exit_after then exit_after=false;mp.osd_message('已取消自动退出，继续导出',3);render();return end
+ if exit_after then exit_after=false;frameflow_notice('已取消自动退出，继续导出',3);render();return end
  confirm_open=true
  local cmd=mode=='watch' and 'quit-watch-later' or 'quit'
  local script=mp.command_native({'expand-path','~~/brocin-tools/confirm-export-exit.ps1'})
@@ -126,7 +129,7 @@ local function request_close(mode)
    maybe_exit();render()
   else render() end
  end)
- if not id then confirm_open=false;mp.osd_message('导出未完成，暂时不能退出',4) end
+ if not id then confirm_open=false;frameflow_notice('导出未完成，暂时不能退出',4) end
 end
 mp.observe_property(prop,'native',function(_,s)
  current=type(s)=='table' and s or {}

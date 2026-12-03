@@ -1,3 +1,6 @@
+local function frameflow_notice(message,seconds)
+ require('mp').commandv('script-message-to','frameflow_notice_ui','show',tostring(message),tostring(seconds or 2.5))
+end
 local progress=dofile(require('mp').command_native({'expand-path','~~/frameflow_export_progress.lua'}))
 local export_names = dofile(require('mp').command_native({'expand-path','~~/brocin_export_names.lua'}))
 -- BROCIN direct precision clipping controls for mpv/uosc.
@@ -17,7 +20,7 @@ local function format_time(s)
 end
 
 local function notify(message, seconds)
-    mp.osd_message(message, seconds or 3.5)
+    frameflow_notice(message, seconds or 3.5)
     msg.info('BROCIN_CLIP: ' .. message)
 end
 
