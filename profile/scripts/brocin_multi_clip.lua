@@ -1,3 +1,4 @@
+local progress=dofile(require('mp').command_native({'expand-path','~~/frameflow_export_progress.lua'}))
 local export_names = dofile(require('mp').command_native({'expand-path','~~/brocin_export_names.lua'}))
 -- BROCIN single-source multi-range clipping; original files are never modified.
 local mp=require('mp')
@@ -39,7 +40,7 @@ local function sync()
  mp.commandv('script-binding','uosc/flash-timeline')
 end
 local function locked()
- if busy or mp.get_property_bool('user-data/brocin_single_busy',false) then notice('正在导出或编辑片段，请先完成');return true end
+ if busy or progress.busy() or mp.get_property_bool('user-data/brocin_single_busy',false) then notice('正在导出或编辑片段，请先完成');return true end
  return false
 end
 local function valid(a,b,d)
@@ -284,20 +285,22 @@ local function make_args(src,list,speed,audio,out,fps)
   vout='[vout]';aout='[aout]'
   f[#f+1]=table.concat(pads)..'concat=n='..n..':v=1:a='..(audio and '1' or '0')..vout..(audio and aout or '')
  end
- local args={'ffmpeg','-hide_banner','-loglevel','error','-nostdin','-n','-i',src,'-filter_complex',table.concat(f,';'),'-map',vout}
+ local last_end=0;for _,r in ipairs(list) do last_end=math.max(last_end,r.end_at) end
+ local args={'ffmpeg','-hide_banner','-loglevel','error','-nostdin','-n','-t',num(last_end+0.15),'-i',src,'-filter_complex',table.concat(f,';'),'-map',vout}
  if audio then
   args[#args+1]='-map';args[#args+1]=aout
   for _,x in ipairs({'-c:a','aac','-b:a','192k'}) do args[#args+1]=x end
  else args[#args+1]='-an' end
- for _,x in ipairs({'-c:v','libx264','-preset','fast','-crf','18','-pix_fmt','yuv420p','-movflags','+faststart',out}) do args[#args+1]=x end
+ for _,x in ipairs({'-c:v','libx264','-preset','veryfast','-crf','18','-pix_fmt','yuv420p','-movflags','+faststart',out}) do args[#args+1]=x end
  return args
 end
 local function total(list,speed)
  local t=0;for _,r in ipairs(list) do t=t+(r.end_at-r.start_at)/speed end;return t
 end
 local function export_list(src,list,mode,speed,muted)
+ if not progress.begin('正在导出') then busy=false;sync();notice('已有导出任务，请等待');return end
  local reserved={}
- local function fail(s) busy=false;sync();notice(s,7) end
+ local function fail(s) progress.finish(false);busy=false;sync();notice(s,7) end
  local function on_probe(ok,res,err)
   if not ok or not res or res.status~=0 then fail('无法探测源视频：'..tostring(err or res and res.stderr));return end
   local meta=u.parse_json(res.stdout or '')
@@ -330,16 +333,17 @@ local function export_list(src,list,mode,speed,muted)
     if not out then fail('无法生成唯一文件名');return end
     jobs[1]={list=list,out=out}
    end
-  local completed=0
+  local completed,completed_duration=0,0
+  local expected_total=total(list,speed)
   local function run(i)
    if i>#jobs then
-    busy=false;sync()
+    progress.finish(true);busy=false;sync()
     notice('多段裁剪完成：成功导出 '..completed..' 个 MP4，原视频未修改',7)
     msg.info('BROCIN_MULTI COMPLETE mode='..mode..' count='..completed);return
    end
    local j=jobs[i]
    notice(string.format('正在导出 %d/%d',i,#jobs),3)
-   local started=async(make_args(src,j.list,speed,audio,j.out,fps),function(ok2,r2,e2)
+   local started=progress.encode(make_args(src,j.list,speed,audio,j.out,fps),total(j.list,speed),i,#jobs,completed_duration,expected_total,function(ok2,r2,e2)
     if not ok2 or not r2 or r2.status~=0 then
      msg.error('BROCIN_MULTI FFMPEG_ERROR '..tostring(e2 or r2 and r2.stderr));fail('导出失败，已完成 '..completed..' 个；原文件未修改');return
     end
@@ -349,7 +353,7 @@ local function export_list(src,list,mode,speed,muted)
      if not actual or math.abs(actual-expected)>math.max(0.18,0.06*#j.list) then
       fail('导出时长校验失败，输出保留供检查');return
      end
-     completed=completed+1
+     completed=completed+1;completed_duration=completed_duration+expected
      msg.info(string.format('BROCIN_MULTI VERIFIED index=%d expected=%.4f actual=%.4f path=%s',i,expected,actual,j.out))
      mp.commandv('script-message-to','brocin_precision_clip','set_last_output',j.out)
      run(i+1)

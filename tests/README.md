@@ -15,3 +15,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\verify-export.ps1 -M
 另可运行 tests/verify-export-names.ps1，验证 8 种真实导出文件名、前缀优先级、重名保护及原视频完整性。
 
 tests/verify-eof-replay.ps1：验证自然播放结束、单击重播、快速二次点击暂停及手动尾部定位。测试视频自动清理。
+
+tests/verify-export-guard.ps1：模拟进度 HUD、退出确认、等待成功后退出、失败留在播放器和重复确认保护。

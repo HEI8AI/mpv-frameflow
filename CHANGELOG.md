@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Real FFmpeg export HUD with weighted progress, elapsed time, ETA and verification state.
+- Safe close confirmation: defer exit until successful export; failed exports remain open.
+- Faster x264 preset at CRF 18 and bounded input decoding for multi-range clips.
+
 - Replay from the beginning on a click after natural EOF. Preserve normal pause/resume and scrubbing, including rapid second clicks and clicks near the last frame.
 
 

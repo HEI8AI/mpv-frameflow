@@ -13,6 +13,8 @@ Modified files and changes (2026-11-19 through 2026-11-30):
 - profile/scripts/uosc/lib/utils.lua: time display formatting.
 - profile/scripts/uosc/lib/brocin_scrub_intent.lua: new gesture classifier.
 
+- profile/scripts/uosc/main.lua and elements/TopBar.lua (2026-12-03): route ordinary close commands through the export completion guard and block source deletion via delete-and-quit during export.
+
 The modified source is included in full in this repository; the remaining unmodified uosc distribution is obtained directly from upstream by the user. The complete corresponding upstream source is available from the exact release tag above. Upstream notices must be retained in redistributed versions.
 
 ## Other dependencies (not redistributed)

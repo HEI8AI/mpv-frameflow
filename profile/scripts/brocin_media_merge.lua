@@ -1,3 +1,4 @@
+local progress=dofile(require('mp').command_native({'expand-path','~~/frameflow_export_progress.lua'}))
 local export_names = dofile(require('mp').command_native({'expand-path','~~/brocin_export_names.lua'}))
 -- BROCIN multi-source video merge for mpv (user-click initiated).
 -- Inputs remain intact. Selection/reordering is handled by a Windows Forms dialog.
@@ -132,7 +133,7 @@ local function format_filters(info)
     return table.concat(blocks,';'),total,w,h
 end
 local function merged(files)
-    if merging or selecting then inform('已经有选择或合并任务在进行') return end
+    if merging or selecting or progress.busy() then inform('已经有选择或合并任务在进行') return end
     if type(files)~='table' or #files < 2 or #files > 25 then
         inform('请至少选择2条、最多25条视频',5)
         return
@@ -163,6 +164,7 @@ local function merged(files)
         entries[#entries+1]=entry
     end
     files=entries
+    if not progress.begin('正在合并') then inform('已有导出任务，请等待');return end
     merging=true
     update_ui()
     inform('正在检查 ' .. tostring(#files) .. ' 条视频的格式...',4)
@@ -172,7 +174,7 @@ local function merged(files)
             local filters,expected,w,h=format_filters(info)
             local out=get_output_name(info[1].path,#info)
             if not out then
-                merging=false
+                progress.finish(false);merging=false
                 update_ui()
                 inform('无法创建唯一的输出文件名')
                 return
@@ -194,9 +196,9 @@ local function merged(files)
                 #info,expected,w,h,out))
             inform('开始合并 ' .. #info .. ' 条视频（' .. w .. '×' .. h ..
                 '）。成片自动保存至第一条视频所在目录。',7)
-            cmd_async(args,function(success,result,err)
+            progress.encode(args,expected,1,1,0,expected,function(success,result,err)
                 if not success or not result or result.status ~= 0 then
-                    merging=false
+                    progress.finish(false);merging=false
                     update_ui()
                     msg.error('BROCIN_MERGE ffmpeg failed: ' ..
                         tostring(err or result and result.stderr or 'unknown'))
@@ -205,7 +207,7 @@ local function merged(files)
                 end
                 local stat=utils.file_info(out)
                 if not stat or not stat.is_file or (tonumber(stat.size) or 0)<1000 then
-                    merging=false
+                    progress.finish(false);merging=false
                     update_ui()
                     inform('合并失败：未找到有效输出文件',8)
                     return
@@ -213,6 +215,7 @@ local function merged(files)
                 probe_one(out,function(meta,probe_error)
                     merging=false
                     if not meta then
+                        progress.finish(false)
                         msg.error('BROCIN_MERGE output probe failed: ' .. tostring(probe_error))
                         inform('成片已写入，但无法验证文件时长',8)
                         update_ui()
@@ -220,10 +223,12 @@ local function merged(files)
                     end
                     local diff=math.abs(meta.duration-expected)
                     if diff>math.max(0.3,0.12*#info) then
+                        progress.finish(false)
                         msg.error(string.format('BROCIN_MERGE mismatch expected=%.3f actual=%.3f',
                             expected,meta.duration))
                         inform('合并文件已生成，但时长验证未通过，请检查输出',8)
                     else
+                        progress.finish(true)
                         latest_output=out
                         mp.commandv('script-message-to','brocin_precision_clip','set_last_output',out)
                         msg.info(string.format('BROCIN_MERGE VERIFIED n=%d duration=%.3f expected=%.3f file=%s',
@@ -239,7 +244,7 @@ local function merged(files)
         local entry=files[i]
         probe_one(entry.path,function(meta,err)
             if not meta then
-                merging=false
+                progress.finish(false);merging=false
                 update_ui()
                 msg.error('BROCIN_MERGE PROBE_ERROR ' .. tostring(err))
                 inform(err,8)
@@ -249,7 +254,7 @@ local function merged(files)
             local a=entry.start_at or 0
             local b=entry.end_at or original
             if a>=original or b>original+0.12 or math.min(b,original)-a<0.079 then
-                merging=false
+                progress.finish(false);merging=false
                 update_ui()
                 inform('裁剪范围超出视频实际时长：' .. entry.path,8)
                 return
@@ -265,7 +270,7 @@ local function merged(files)
     on_probe(1)
 end
 local function choose()
-    if merging or selecting then inform('已有一个合并任务，请先完成') return end
+    if merging or selecting or progress.busy() then inform('已有一个合并任务，请先完成') return end
     local media=mp.get_property('path')
     if media and not media:match('^%a[%w+.-]*://') and not media:match('^%a:[/\\]') and not media:match('^[/\\]') then
         media=utils.join_path(mp.get_property('working-directory',''), media)

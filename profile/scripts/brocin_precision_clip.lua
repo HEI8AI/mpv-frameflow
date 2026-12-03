@@ -1,3 +1,4 @@
+local progress=dofile(require('mp').command_native({'expand-path','~~/frameflow_export_progress.lua'}))
 local export_names = dofile(require('mp').command_native({'expand-path','~~/brocin_export_names.lua'}))
 -- BROCIN direct precision clipping controls for mpv/uosc.
 -- No original media files are modified.
@@ -89,7 +90,7 @@ local function mark(which)
         mp.commandv('script-message-to','brocin_multi_clip',which=='in' and 'mark_in' or 'mark_out')
         return
     end
-    if running or mp.get_property_bool('user-data/brocin_multi_busy',false) then notify('已有导出或片段管理任务在运行') return end
+    if running or progress.busy() or mp.get_property_bool('user-data/brocin_multi_busy',false) then notify('已有导出或片段管理任务在运行') return end
     if not media_path() then notify('请先打开本地视频') return end
     local duration = mp.get_property_number('duration', 0) or 0
     if duration <= 0 then notify('视频总时长未知，暂不能标记剪辑范围', 5) return end
@@ -154,7 +155,7 @@ local function reveal()
 end
 
 local function export_clip()
-    if running or mp.get_property_bool('user-data/brocin_multi_busy',false) then notify('已有导出或片段管理任务在运行') return end
+    if running or progress.busy() or mp.get_property_bool('user-data/brocin_multi_busy',false) then notify('已有导出或片段管理任务在运行') return end
     if mp.get_property_bool('user-data/brocin_multi_active',false) then
         mp.commandv('script-message-to','brocin_multi_clip','export')
         return
@@ -197,7 +198,7 @@ local function export_clip()
         '-ss', string.format('%.6f', start), '-i', src,
         '-t', string.format('%.6f', selected / speed),
         '-map', '0:v:0',
-        '-c:v', 'libx264', '-preset', 'fast', '-crf', '18',
+        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18',
         '-pix_fmt', 'yuv420p',
         '-movflags', '+faststart',
     }
@@ -221,6 +222,7 @@ local function export_clip()
     end
     args[#args+1] = output
 
+    if not progress.begin('正在导出') then notify('已有导出任务，请等待');return end
     running = true
     mp.set_property_bool('user-data/brocin_single_busy',true)
     update_buttons()
@@ -229,16 +231,10 @@ local function export_clip()
         (export_muted and '（无音轨）' or '（保留音轨）'), 5)
     msg.info(string.format('BROCIN_CLIP start source=%s start=%.4f end=%.4f speed=%.4f whole_speed=%s muted=%s output=%s',
         src, start, ending, speed, tostring(whole_export), tostring(export_muted), output))
-    local started, id = mp.command_native_async({
-        name = 'subprocess',
-        playback_only = false,
-        args = args,
-        capture_stdout = true,
-        capture_stderr = true,
-    }, function(success, result, error)
+    local started = progress.encode(args,selected/speed,1,1,0,selected/speed,function(success, result, error)
         local status = type(result) == 'table' and result.status or -1
         if not success or status ~= 0 then
-            running = false
+            progress.finish(false);running = false
             mp.set_property_bool('user-data/brocin_single_busy',false)
             update_buttons()
             local why = tostring(error or (type(result)=='table' and result.stderr) or status)
@@ -249,7 +245,7 @@ local function export_clip()
         end
         local info = utils.file_info(output)
         if not info or not info.is_file or (tonumber(info.size) or 0) < 1000 then
-            running = false
+            progress.finish(false);running = false
             mp.set_property_bool('user-data/brocin_single_busy',false)
             update_buttons()
             notify('导出失败：目标文件不存在或为空', 7)
@@ -269,10 +265,12 @@ local function export_clip()
             local expected = selected/speed
             local diff = actual and math.abs(actual - expected) or 10000
             if not actual or diff > math.max(0.18, expected * 0.07) then
+                progress.finish(false)
                 msg.error('BROCIN_CLIP verification failed: expected=' .. tostring(expected) ..
                     ' actual=' .. tostring(actual) .. ' probe=' .. tostring(probe_error))
                 notify('导出未通过校验：输出时长不正确。文件已保留以供排查', 8)
             else
+                progress.finish(true)
                 last_output = output
                 msg.info(string.format('BROCIN_CLIP VERIFIED output=%s expected=%.4f actual=%.4f bytes=%d',
                     output, expected, actual, info.size))
@@ -282,7 +280,7 @@ local function export_clip()
         end)
     end)
     if not started then
-        running = false
+        progress.finish(false);running = false
         mp.set_property_bool('user-data/brocin_single_busy',false)
         update_buttons()
         notify('无法调用FFmpeg，请检查ffmpeg.exe是否安装', 7)
