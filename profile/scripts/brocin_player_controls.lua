@@ -2,29 +2,34 @@ local mp = require('mp')
 local utils = require('mp.utils')
 local msg = require('mp.msg')
 local ended = false
+local replaying = false
 
 local function is_finished()
-    if ended or mp.get_property_bool('eof-reached', false) then return true end
-    local duration = mp.get_property_number('duration', 0)
-    local pos = mp.get_property_number('time-pos', -1)
-    return duration > 0 and pos >= duration - 0.04 and mp.get_property_bool('pause', false)
+    if replaying then return false end
+    -- mpv's EOF flag is authoritative. A manually paused last frame is not EOF.
+    return mp.get_property_bool('eof-reached', false) or ended
+end
+
+local function clear_position_intent()
+    mp.set_property_bool('user-data/brocin_precise_position',false)
+    mp.set_property('user-data/brocin_scrub_intent','')
 end
 
 local function click()
     if not mp.get_property('path') then return end
-    -- BROCIN play/edit mode: explicitly playing always leaves precision edit mode.
     if is_finished() then
-        mp.set_property_bool('user-data/brocin_edit_mode',false)
+        replaying = true
         ended = false
-        mp.commandv('seek', '0', 'absolute+exact')
-        mp.set_property_bool('pause', false)
-        mp.add_timeout(0.08, function()
-            if mp.get_property('path') then mp.set_property_bool('pause', false) end
-        end)
+        mp.set_property_bool('user-data/brocin_edit_mode',false)
+        clear_position_intent()
+        mp.commandv('seek','0','absolute+exact')
+        mp.set_property_bool('pause',false)
+        -- Never unpause again from a delayed callback: a second click may pause.
         msg.info('BROCIN_PLAYER_RESTART_FROM_END')
     else
         local will_pause = not mp.get_property_bool('pause',false)
         mp.set_property_bool('user-data/brocin_edit_mode',will_pause)
+        if not will_pause then clear_position_intent() end
         mp.set_property_bool('pause',will_pause)
         msg.info('BROCIN_PLAYER_TOGGLE_PAUSE')
     end
@@ -52,23 +57,36 @@ mp.register_script_message('probe', function()
 end)
 mp.observe_property('pause', 'bool', function() register_button() end)
 mp.observe_property('eof-reached', 'bool', function(_, value)
-    if value then ended = true end
+    if value and not replaying then ended = true
+    elseif value == false then ended = false; replaying = false end
     register_button()
 end)
-mp.observe_property('time-pos', 'number', function(_, value)
-    if ended and value and value < (mp.get_property_number('duration', 0) - 0.15) then
+mp.register_event('seek', function()
+    ended = false
+end)
+mp.register_event('playback-restart', function()
+    if not mp.get_property_bool('eof-reached',false) then
         ended = false
+        replaying = false
         register_button()
     end
 end)
+mp.register_event('start-file', function()
+    ended = false
+    replaying = false
+end)
 mp.register_event('file-loaded', function()
     ended = false
+    replaying = false
     mp.add_timeout(0.20, register_button)
 end)
 mp.register_event('end-file', function(event)
     if event and event.reason == 'eof' then
-        ended = true
-        register_button()
+        if not replaying then ended = true end
+    else
+        ended = false
+        replaying = false
     end
+    register_button()
 end)
 mp.add_timeout(0.50, register_button)

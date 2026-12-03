@@ -32,10 +32,14 @@ function Timeline:init()
 		self.heatmap = load_youtube_heatmap()
 	end)
 	-- Release any dragging and clear heatmap when file gets unloaded
-	self:register_mp_event('end-file', function()
-		self:brocin_center_stop(false)
-		self.pressed = false
-		self:brocin_center_stop(false)
+	self:register_mp_event('end-file', function(event)
+		if event and event.reason == 'eof' and self.center_scrub and not self.center_scrub.active then
+			-- Preserve a stationary press across natural EOF; release will replay.
+			self.pressed = false
+		else
+			self:brocin_center_stop(false)
+			self.pressed = false
+		end
 		self.heatmap = nil
 	end)
 end
@@ -160,7 +164,7 @@ end
 function Timeline:brocin_center_down()
 	if not state.duration or not state.time then return end
 	self:brocin_center_stop(false)
-	self.center_scrub = {x=cursor.x,y=cursor.y, origin=state.time, target=state.time, active=false, dx=0, max_distance=0, start_time=mp.get_time(), pause=state.pause, edit=mp.get_property_bool("user-data/brocin_edit_mode",false)}
+	self.center_scrub = {x=cursor.x,y=cursor.y, origin=state.time, target=state.time, path=mp.get_property("path"), active=false, dx=0, max_distance=0, start_time=mp.get_time(), pause=state.pause, edit=mp.get_property_bool("user-data/brocin_edit_mode",false)}
 end
 function Timeline:brocin_center_tick()
 	local g=self.center_scrub
@@ -212,7 +216,7 @@ function Timeline:brocin_center_stop(commit, released)
 		mp.commandv('seek',tostring(g.target),'absolute+exact')
 		mp.commandv('script-message-to','brocin_multi_clip','select_at',tostring(g.target))
 		self:brocin_restore_pause(g,false,g.target)
-	elseif released and commit and g and not g.active then
+	elseif released and commit and g and not g.active and g.path==mp.get_property("path") then
 		-- BROCIN center tap toggle: only an actual stationary release, never a leave or drag.
 		local dx,dy=cursor.x-g.x,cursor.y-g.y
 		local distance=math.max(g.max_distance or 0,math.sqrt(dx*dx+dy*dy))

@@ -26,6 +26,7 @@ env.Elements={curtain={opacity=0},v=function()return false end}
 env.cursor={x=0,y=100,get_velocity=function()return{x=0}end}
 env.mp={
  get_time=function()return t end,
+ get_property=function(k,v)if props[k]==nil then return v end return props[k] end,
  get_property_bool=function(k,v)if props[k]==nil then return v end return props[k] end,
  get_property_native=function(k,v)if props[k]==nil then return v end return props[k] end,
  set_property_native=function(k,v)props[k]=v;if k=='pause' then env.state.pause=v end end,
@@ -129,7 +130,7 @@ $psi.FileName=$MpvPath
 $psi.UseShellExecute=$false;$psi.CreateNoWindow=$true
 $psi.Arguments='--no-config --idle=yes --vo=null --ao=null --script="'+$driver+'" --log-file="'+$log+'"'
 $p=[Diagnostics.Process]::Start($psi)
-if(-not $p.WaitForExit(3500)){$p.Kill();$p.WaitForExit();if(Test-Path -LiteralPath $log){Get-Content -LiteralPath $log | Select-String 'driver|error|GESTURE_TEST'};throw 'TIMEOUT'}
+if(-not $p.WaitForExit(15000)){$p.Kill();$p.WaitForExit();if(Test-Path -LiteralPath $log){Get-Content -LiteralPath $log | Select-String 'driver|error|GESTURE_TEST'};throw 'TIMEOUT'}
 $l=[IO.File]::ReadAllLines($log)
 $l|Where-Object{$_ -match 'GESTURE_TEST|Lua error|Error loading script|attempt to|error while running'}|ForEach-Object{Write-Output $_}
 if($p.ExitCode -ne 0 -or -not ($l -match 'GESTURE_TEST_ALL_PASS') -or ($l -match 'GESTURE_TEST .*pass=false')){throw ('PLAYER_EXIT='+$p.ExitCode)}

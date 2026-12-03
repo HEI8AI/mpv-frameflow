@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Replay from the beginning on a click after natural EOF. Preserve normal pause/resume and scrubbing, including rapid second clicks and clicks near the last frame.
+
+
 ## v0.2.1 — 2026-12-02
 
 - Simplified export filenames: one prefix only, no timestamp or random suffix.
