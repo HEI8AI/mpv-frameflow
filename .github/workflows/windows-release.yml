@@ -1,0 +1,66 @@
+name: Windows release
+on:
+  push:
+    tags:
+      - v0.2.1
+permissions:
+  contents: write
+jobs:
+  build-release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build setup
+        shell: powershell
+        run: .\installer\build.ps1
+      - name: Verify setup
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $path = (Resolve-Path 'dist/FrameFlow-Setup-x64.exe').Path
+          if ([Diagnostics.FileVersionInfo]::GetVersionInfo($path).FileVersion -ne '0.2.1.0') { throw 'Version mismatch' }
+          $hash = (Get-FileHash -LiteralPath $path).Hash.ToLowerInvariant()
+          if ((Get-Content 'dist/SHA256SUMS.txt' -Raw).Trim() -ne ($hash + '  FrameFlow-Setup-x64.exe')) { throw 'Checksum mismatch' }
+          Add-Type -AssemblyName System.IO.Compression
+          $a = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($path))
+          $s = $a.GetManifestResourceStream('payload.zip')
+          $zip = New-Object IO.Compression.ZipArchive($s,[IO.Compression.ZipArchiveMode]::Read)
+          try {
+            foreach ($f in Get-ChildItem profile -Recurse -File) {
+              $rel = $f.FullName.Substring((Get-Location).Path.Length+1).Replace('\','/')
+              $entry = $zip.Entries | Where-Object { $_.FullName.Replace('\','/') -ceq $rel } | Select-Object -First 1
+              if (-not $entry) { throw ('Missing '+$rel) }
+              $stream = $entry.Open()
+              try {
+                $sha = [Security.Cryptography.SHA256]::Create()
+                try { $actual = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','') } finally { $sha.Dispose() }
+                if ($actual -ne (Get-FileHash -LiteralPath $f.FullName).Hash) { throw ('Payload mismatch '+$rel) }
+              } finally { $stream.Dispose() }
+            }
+          } finally { $zip.Dispose(); $s.Dispose() }
+      - name: Publish verified setup
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea
+        with:
+          script: |
+            const fs = require('fs');
+            const repo = context.repo;
+            const tag = 'v0.2.1';
+            const release = await github.rest.repos.createRelease({
+              ...repo, tag_name: tag, name: 'FrameFlow v0.2.1',
+              body: fs.readFileSync('docs/releases/v0.2.1.md', 'utf8'),
+              draft: true, prerelease: false
+            });
+            for (const name of ['FrameFlow-Setup-x64.exe', 'SHA256SUMS.txt']) {
+              const data = fs.readFileSync('dist/' + name);
+              const uploaded = await github.rest.repos.uploadReleaseAsset({
+                ...repo, release_id: release.data.id, name, data,
+                headers: { 'content-type': 'application/octet-stream', 'content-length': data.length }
+              });
+              if (uploaded.data.size !== data.length || uploaded.data.state !== 'uploaded') throw new Error('Upload verification failed: ' + name);
+            }
+            const published = await github.rest.repos.updateRelease({
+              ...repo, release_id: release.data.id, draft: false, make_latest: 'true'
+            });
+            core.notice('Published ' + published.data.html_url);

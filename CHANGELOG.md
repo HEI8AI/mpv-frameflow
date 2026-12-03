@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.2.1 — 2026-12-03
 
 - Replace custom shortcut OSD messages with a readable, auto-dismissing notice card. Adaptive placement prevents overlap with export HUD; duplicate progress messages are suppressed.
 
@@ -13,7 +13,7 @@
 - Replay from the beginning on a click after natural EOF. Preserve normal pause/resume and scrubbing, including rapid second clicks and clicks near the last frame.
 
 
-## v0.2.1 — 2026-12-02
+### Export filename improvements
 
 - Simplified export filenames: one prefix only, no timestamp or random suffix.
 - Merge / segment labels take precedence; mute takes precedence over speed, then trim / full export.
