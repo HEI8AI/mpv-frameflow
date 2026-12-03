@@ -49,10 +49,10 @@ local function render()
  local s=current
  if not s.active and (not s.finished or mp.get_time()-s.finished>(s.stage=='error' and 5 or 3.2)) then overlay:remove();return end
  -- Bound HUD to the window in portrait, landscape, and very small windows.
- local preferred=math.min(1.18,math.max(.86,math.min(w/950,h/540)))
- local scale=math.max(.01,math.min(preferred,w/372,h/170))
+ local preferred=math.min(1.40,math.max(1.0,math.min(w/950,h/540)))
+ local scale=math.max(.01,math.min(preferred,w/420,h/190))
  local rw=math.floor(w/scale+.5);local rh=math.floor(h/scale+.5)
- local cw,ch=332,110
+ local cw,ch=380,138
  local x=rw-cw-18;local y=math.floor(math.max(12,math.min(54,rh*.075,rh-ch-14)))
  local p=math.max(0,math.min(1,tonumber(s.progress) or 0))
  local finished=s.stage=='done'
@@ -80,19 +80,19 @@ local function render()
   rounded(x+1,y+3,cw,ch,14,'000000','C0'),
   rounded(x,y,cw,ch,14,'575351','55'),
   rounded(x+1,y+1,cw-2,ch-2,13,'242220','08'),
-  rounded(x+14,y+13,30,30,9,badge_bg),
-  icon(x+22,y+20,finished and 'done' or failed and 'error' or 'export',accent),
-  text(x+54,y+12,17,'F8F7F7',title,7,true),
-  text(x+54,y+33,12,'B7B3B0',stage),
-  text(x+cw-14,y+14,failed and 15 or 25,accent,pct,9,true),
-  rounded(x+15,y+63,cw-30,8,4,'514B46'),
+  rounded(x+15,y+16,36,36,10,badge_bg),
+  icon(x+25,y+26,finished and 'done' or failed and 'error' or 'export',accent),
+  text(x+62,y+12,23,'F8F7F7',title,7,true),
+  text(x+62,y+41,17,'DEDBD8',stage),
+  text(x+cw-16,y+12,failed and 22 or 34,accent,pct,9,true),
+  rounded(x+16,y+77,cw-32,10,5,'514B46'),
  }
  -- Actual measured progress only; no speculative/fake advance.
  if p>0 then
-  lines[#lines+1]=rounded(x+15,y+63,(cw-30)*p,8,4,accent)
+  lines[#lines+1]=rounded(x+16,y+77,(cw-32)*p,10,5,accent)
  end
- lines[#lines+1]=text(x+15,y+82,12,'BDB8B3','已用时 '..elapsed)
- lines[#lines+1]=text(x+cw-15,y+82,12,exit_after and accent or 'BDB8B3',detail,9)
+ lines[#lines+1]=text(x+16,y+103,17,'E4E1DE','已用时 '..elapsed)
+ lines[#lines+1]=text(x+cw-16,y+103,17,exit_after and accent or 'E4E1DE',detail,9)
  overlay.res_x=rw;overlay.res_y=rh;overlay.z=1000;overlay.data=table.concat(lines,'\n');overlay:update()
 end
 local function maybe_exit()
